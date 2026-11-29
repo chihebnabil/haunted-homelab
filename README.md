@@ -79,9 +79,9 @@ Settings come from environment variables, then an optional JSON config file, the
 | `HAUNTED_OPENROUTER_API_KEY` | `openrouter.apiKey` | **required** |
 | `HAUNTED_OPENROUTER_BASE_URL` | `openrouter.baseUrl` | `https://openrouter.ai/api/v1` |
 | `HAUNTED_LLM_MODEL` | `llm.model` | `openai/gpt-4o-mini` |
-| `HAUNTED_TTS_MODEL` | `tts.model` | `openai/gpt-4o-mini-tts-2025-12-15` |
-| `HAUNTED_TTS_VOICE` | `tts.voice` | `onyx` |
-| `HAUNTED_TTS_INSTRUCTIONS` | `tts.instructions` | A slow, eerie whisper. An empty value sends no instructions. |
+| `HAUNTED_TTS_MODEL` | `tts.model` | `hexgrad/kokoro-82m` |
+| `HAUNTED_TTS_VOICE` | `tts.voice` | `am_onyx` |
+| `HAUNTED_TTS_INSTRUCTIONS` | `tts.instructions` | A slow, eerie whisper. An empty value sends no instructions. Only some models use it (for example Fish Audio and Gemini TTS); the default Kokoro model ignores it. |
 | `HAUNTED_DATA_SOURCE` | `dataSource` | `simulator`. Set `docker` for real containers. |
 | `HAUNTED_DOCKER_ENDPOINT` | `docker.endpoint` | `unix:///var/run/docker.sock`, or `npipe:////./pipe/docker_engine` on Windows. Also accepts `tcp://`, `http://`, `https://`, and `ssh://user@host`. |
 | `HAUNTED_POLL_INTERVAL_MS` | `monitor.pollIntervalMs` | `5000` (minimum 1000) |
@@ -96,7 +96,9 @@ Settings come from environment variables, then an optional JSON config file, the
 | `HAUNTED_DAILY_LLM_CALLS` | `limits.dailyLlmCalls` | `600` LLM calls per day (chat and alert messages) |
 | `HAUNTED_DAILY_SPEECH_CLIPS` | `limits.dailySpeechClips` | `300` new speech clips per day |
 
-Any OpenRouter model slug works for `HAUNTED_LLM_MODEL`. Voice names differ between TTS models, so changing `HAUNTED_TTS_MODEL` may also require a different `HAUNTED_TTS_VOICE`.
+Any OpenRouter model slug works for `HAUNTED_LLM_MODEL`. Voice names differ between TTS models, so changing `HAUNTED_TTS_MODEL` usually also requires a different `HAUNTED_TTS_VOICE`. The model must return mp3. OpenRouter's [speech models list](https://openrouter.ai/api/v1/audio/speech/models) shows each model's voices and formats. Two models that met these requirements in November 2026: `hexgrad/kokoro-82m` with `am_onyx` (cheap, the default) and `elevenlabs/eleven-v3` with `george` or `adam` (higher quality, costs more).
+
+At startup the server checks the configured TTS model against that list and logs a warning if the model is gone, the voice is not one the model lists, or the model cannot return mp3. The server still starts; only speech is affected. If every reply shows "the voice was lost in the static", look for that warning, or for `text-to-speech request failed` warnings, in the server log.
 
 ## Run against real Docker
 

@@ -205,8 +205,8 @@ Sources, in precedence order: environment variables, then the JSON config file a
 | OpenRouter API key | `HAUNTED_OPENROUTER_API_KEY` | `openrouter.apiKey` | required |
 | OpenRouter base URL | `HAUNTED_OPENROUTER_BASE_URL` | `openrouter.baseUrl` | `https://openrouter.ai/api/v1` |
 | LLM model slug | `HAUNTED_LLM_MODEL` | `llm.model` | `openai/gpt-4o-mini` |
-| TTS model slug | `HAUNTED_TTS_MODEL` | `tts.model` | `openai/gpt-4o-mini-tts-2025-12-15` |
-| TTS voice | `HAUNTED_TTS_VOICE` | `tts.voice` | `onyx` |
+| TTS model slug | `HAUNTED_TTS_MODEL` | `tts.model` | `hexgrad/kokoro-82m` |
+| TTS voice | `HAUNTED_TTS_VOICE` | `tts.voice` | `am_onyx` |
 | TTS instructions | `HAUNTED_TTS_INSTRUCTIONS` | `tts.instructions` | `Speak slowly in a hollow, eerie whisper, like a ghost trapped in the machine.` |
 | Data source | `HAUNTED_DATA_SOURCE` | `dataSource` | `simulator` (`docker` \| `simulator`) |
 | Docker endpoint | `HAUNTED_DOCKER_ENDPOINT` | `docker.endpoint` | `unix:///var/run/docker.sock`, or `npipe:////./pipe/docker_engine` on Windows |

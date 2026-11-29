@@ -21,7 +21,7 @@ describe("loadConfig", () => {
     expect(c).toEqual({
       openrouter: { apiKey: KEY, baseUrl: "https://openrouter.ai/api/v1" },
       llm: { model: "openai/gpt-4o-mini" },
-      tts: { model: "openai/gpt-4o-mini-tts-2025-12-15", voice: "onyx", instructions: DEFAULT_TTS_INSTRUCTIONS },
+      tts: { model: "hexgrad/kokoro-82m", voice: "am_onyx", instructions: DEFAULT_TTS_INSTRUCTIONS },
       dataSource: "simulator",
       docker: { endpoint: "unix:///var/run/docker.sock" },
       monitor: { pollIntervalMs: 5000 },
@@ -177,7 +177,7 @@ describe("toPublicConfig", () => {
       dataSource: "simulator",
       aiGateway: "openrouter",
       llmModel: "openai/gpt-4o-mini",
-      ttsModel: "openai/gpt-4o-mini-tts-2025-12-15",
+      ttsModel: "hexgrad/kokoro-82m",
       pollIntervalMs: 5000,
       thresholds: { cpuPercent: 90, cpuDurationSeconds: 30, memoryPercent: 90, diskPercent: 90 },
     });

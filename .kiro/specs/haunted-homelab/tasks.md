@@ -45,7 +45,7 @@ The plan builds the system bottom-up in TypeScript (Node.js 20, strict mode). It
   - [x] 2.1 Implement configuration loading
     - `src/server/config/schema.ts`: zod schema, `Config`, `DATA_SOURCE_NAMES`, `ConfigError` collecting all problems
     - `src/server/config/loadConfig.ts`: pure `loadConfig(env, file)` with env-over-file-over-default precedence, strict numeric parsing, range checks (thresholds 1–100, interval ≥ 1000 ms), platform-specific Docker endpoint default
-    - Settings `HAUNTED_OPENROUTER_API_KEY` (required), `HAUNTED_OPENROUTER_BASE_URL` (default `https://openrouter.ai/api/v1`), `HAUNTED_LLM_MODEL` (default `openai/gpt-4o-mini`), `HAUNTED_TTS_MODEL` (default `openai/gpt-4o-mini-tts-2025-12-15`), `HAUNTED_TTS_VOICE` (default `onyx`), `HAUNTED_TTS_INSTRUCTIONS` (default spooky delivery text; empty string means none); no provider settings
+    - Settings `HAUNTED_OPENROUTER_API_KEY` (required), `HAUNTED_OPENROUTER_BASE_URL` (default `https://openrouter.ai/api/v1`), `HAUNTED_LLM_MODEL` (default `openai/gpt-4o-mini`), `HAUNTED_TTS_MODEL` (default `hexgrad/kokoro-82m`), `HAUNTED_TTS_VOICE` (default `am_onyx`), `HAUNTED_TTS_INSTRUCTIONS` (default spooky delivery text; empty string means none); no provider settings
     - Report a missing, empty, or whitespace-only `HAUNTED_OPENROUTER_API_KEY` by setting name; report unknown data source with `Unknown data source "<value>". Valid data sources: docker, simulator`
     - `src/server/config/publicConfig.ts`: `toPublicConfig` whitelist projection with `aiGateway: "openrouter"`, `llmModel`, `ttsModel`, and without the API key, the OpenRouter base URL, or the Docker endpoint
     - _Requirements: 1.2, 1.3, 12.1, 12.2, 12.3, 12.4_
