@@ -10,6 +10,7 @@ import fastifyStatic from "@fastify/static";
 import fastifyWebsocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance } from "fastify";
 import type { Clock } from "../shared/types.js";
+import { ActionVerifier, type ActionVerifierDeps } from "./actions/ActionVerifier.js";
 import { ProposalStore } from "./actions/ProposalStore.js";
 import { Agent } from "./agent/Agent.js";
 import { AlertService } from "./alerts/AlertService.js";
@@ -39,6 +40,8 @@ export interface BuildAppOptions {
   dataSource?: DataSource;
   /** Directory with the built Web_App. Served only when it contains index.html. */
   webRoot?: string;
+  /** Overrides post-action verification timing (tests). */
+  verify?: Pick<ActionVerifierDeps, "options" | "sleep">;
 }
 
 export interface HauntedApp {
@@ -70,6 +73,7 @@ export async function buildApp(options: BuildAppOptions): Promise<HauntedApp> {
   const tts = new TtsClient(options.ttsProvider, config.tts, logger);
   const messages = new MessageStore();
   const proposals = new ProposalStore({ ds: dataSource, clock });
+  const verifier = new ActionVerifier({ ds: dataSource, now: () => clock.now(), ...options.verify });
   const agent = new Agent({ ds: dataSource, llm, proposals, messages, clock, logger });
   const hub = new WebSocketHub(logger);
   const alerts = new AlertService({ agent, proposals, hub, messages, clock, logger });
@@ -95,6 +99,7 @@ export async function buildApp(options: BuildAppOptions): Promise<HauntedApp> {
     publicConfig: toPublicConfig(config),
     agent,
     proposals,
+    verifier,
     alerts,
     messages,
     tts,
@@ -124,6 +129,7 @@ export async function buildApp(options: BuildAppOptions): Promise<HauntedApp> {
     start: () => monitor.start(),
     async close() {
       monitor.stop();
+      verifier.stop();
       hub.closeAll();
       await app.close();
     },

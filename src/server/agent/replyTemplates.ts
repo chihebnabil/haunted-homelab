@@ -5,6 +5,7 @@
 
 import type { Snapshot } from "../../shared/types.js";
 import { countWords } from "../../shared/words.js";
+import { expectedState, type VerifyOutcome } from "../actions/ActionVerifier.js";
 import type { ActionProposal, ActionResult } from "../actions/types.js";
 import { allowedQuantities, factGuard } from "./factGuard.js";
 import { buildFactSheet } from "./factSheet.js";
@@ -50,10 +51,13 @@ export function chatFailureMessage(): string {
   return "The signal faded into the static before I could answer. Try calling into the machine again.";
 }
 
-/** Reports an executed action's success or its Data_Source error verbatim. */
+/**
+ * Reports an executed action's result or its Data_Source error verbatim. Success only means the
+ * machine accepted the command; `verificationReply` reports what the container did next.
+ */
 export function actionResultReply(p: ActionProposal, result: ActionResult): string {
   if (result.ok) {
-    return `The ${p.action} ritual for ${p.container} succeeded. The machine answers once more.`;
+    return `The machine accepted the ${p.action} ritual for ${p.container}. I am watching to see if it holds.`;
   }
 
   const reply = `The ${p.action} ritual for ${p.container} failed. The machine answered: ${result.error}`;
@@ -87,4 +91,27 @@ export function factTemplateReply(s: Snapshot, mentions: readonly string[]): str
     throw new Error("Fact template produced a quantity absent from its fact sheet");
   }
   return reply;
+}
+
+/** Reports the re-check that follows an accepted action (see ActionVerifier). */
+export function verificationReply(p: Pick<ActionProposal, "action" | "container">, outcome: VerifyOutcome): string {
+  const seconds = Math.max(1, Math.round(outcome.elapsedMs / 1000));
+  switch (outcome.kind) {
+    case "confirmed":
+      return p.action === "restart"
+        ? `${p.container} walks again. I watched it hold steady in the running state after the restart.`
+        : `${p.container} has gone still. It now rests in the exited state, as you asked.`;
+    case "unconfirmed":
+      if (outcome.state === undefined) {
+        return `${p.container} vanished from the machine after the ${p.action} ritual. I can no longer sense it.`;
+      }
+      return (
+        `The ${p.action} ritual did not take hold. After ${seconds} seconds ${p.container} still reports ${outcome.state}, ` +
+        `not ${expectedState(p.action)}. Ask me for its logs.`
+      );
+    case "unreachable": {
+      const reply = `I could not look back into the machine to confirm the ${p.action} of ${p.container}. The machine answered: ${outcome.error}`;
+      return countWords(reply) <= MAX_REPLY_WORDS ? reply : `${p.action}:${p.container}:unverified:${outcome.error}`;
+    }
+  }
 }

@@ -18,7 +18,9 @@ import {
   type Snapshot,
   type StateResponse,
 } from "../../shared/types.js";
+import type { ActionVerifier } from "../actions/ActionVerifier.js";
 import type { ProposalStore } from "../actions/ProposalStore.js";
+import type { ActionProposal } from "../actions/types.js";
 import type { Agent } from "../agent/Agent.js";
 import { chatFailureMessage } from "../agent/replyTemplates.js";
 import type { AlertService } from "../alerts/AlertService.js";
@@ -61,8 +63,9 @@ function sendLimited(reply: FastifyReply, retryAfterMs: number, error: string): 
 
 export interface RouteDeps {
   publicConfig: PublicConfig;
-  agent: Pick<Agent, "answer" | "reportActionResult">;
+  agent: Pick<Agent, "answer" | "reportActionResult" | "reportVerification">;
   proposals: ProposalStore;
+  verifier: Pick<ActionVerifier, "verify">;
   alerts: Pick<AlertService, "recentAlerts">;
   messages: MessageStore;
   tts: Pick<TtsClient, "speak">;
@@ -102,6 +105,21 @@ function sendError(reply: FastifyReply, status: number, error: string): FastifyR
 
 export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const { agent, proposals, messages, tts, hub, logger, limits } = deps;
+
+  /** Re-checks the container after an accepted action and broadcasts the ghost's verdict. Never throws. */
+  async function verifyAndReport(p: ActionProposal): Promise<void> {
+    try {
+      const outcome = await deps.verifier.verify(p);
+      logger.info(
+        { proposalId: p.id, action: p.action, container: p.container, outcome: outcome.kind, elapsedMs: outcome.elapsedMs },
+        "action verification finished",
+      );
+      const reply = await agent.reportVerification(p, outcome);
+      hub.broadcast({ type: "chat.message", reply });
+    } catch (err) {
+      logger.error({ err, proposalId: p.id }, "action verification failed unexpectedly");
+    }
+  }
 
   app.setErrorHandler((err, request, reply) => {
     const status = typeof err.statusCode === "number" && err.statusCode >= 400 && err.statusCode < 500 ? err.statusCode : 500;
@@ -164,6 +182,7 @@ export function registerRoutes(app: FastifyInstance, deps: RouteDeps): void {
     const replyMessage = await agent.reportActionResult(outcome.proposal, outcome.result);
     hub.broadcast({ type: "proposal.updated", proposal: outcome.dto });
     hub.broadcast({ type: "chat.message", reply: replyMessage });
+    if (outcome.result.ok) void verifyAndReport(outcome.proposal);
     const body: ConfirmProposalResponse = { proposal: outcome.dto, reply: replyMessage };
     return body;
   });

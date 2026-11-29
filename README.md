@@ -8,7 +8,7 @@ All AI traffic goes through [OpenRouter](https://openrouter.ai) with a single AP
 
 ![Haunted Homelab dashboard with alerts, chat, and a confirmed restart](docs/screenshot.png)
 
-> **Status:** the live demo runs against a built-in simulated homelab, so anyone can crash containers safely. The AI, voice, alerts, and actions are real. A real Docker data source is designed but not built yet (see [Project status](#project-status)).
+> **Status:** the live demo runs against a built-in simulated homelab, so anyone can crash containers safely. The AI, voice, alerts, and actions are real. On your own machine, set `HAUNTED_DATA_SOURCE=docker` to haunt your real containers (see [Run against real Docker](#run-against-real-docker)).
 
 Built for **Kiroween 2026** with [Kiro](https://kiro.dev). See [Built with Kiro](#built-with-kiro).
 
@@ -19,6 +19,8 @@ Built for **Kiroween 2026** with [Kiro](https://kiro.dev). See [Built with Kiro]
 - **Chat with the ghost.** Ask "Is plex okay?" or "Summarize the pihole logs". Answers use a fresh snapshot and the container's recent logs. Log summaries list each error and warning with its timestamp.
 - **Numbers you can trust.** A fact guard checks every percentage and byte value in an LLM reply against the real data. If a number is invented, the ghost retries once, then falls back to a template built from the facts.
 - **Human-in-the-loop actions.** The ghost can propose `restart` or `stop` on a real container, from chat or from an alert. Nothing runs until you click **Confirm**. Proposals expire after 5 minutes, and each one runs at most once.
+- **Recovery check.** After a confirmed action, the ghost re-reads the container until it reaches the expected state (`running` on two reads in a row after a restart, `exited` after a stop) or 20 seconds pass. It then announces, aloud, whether the container recovered.
+- **Real Docker or simulator.** Read live containers, stats, and logs from a local Docker socket, a TCP endpoint, or a remote host over SSH. The simulator stays the default, so the demo works anywhere.
 - **Voice.** Replies and alerts are spoken through OpenRouter text-to-speech, one clip at a time. Voice is on by default and can be switched off.
 - **Incident simulator.** Stage a CPU spike, memory leak, full disk, container crash, or restart loop from the UI and watch the ghost react.
 
@@ -55,7 +57,7 @@ npm start        # serves the built UI and API on http://127.0.0.1:3000
 2. In **Summon an incident**, choose **Container crash**, pick `plex`, and click **Stage**.
 3. Within one poll a critical popup appears and the ghost announces the crash. The popup includes a proposal to restart `plex`.
 4. Ask the ghost "Is plex okay?" or "Summarize the plex logs".
-5. Click **Confirm** on the proposal. The ghost reports the result, `plex` returns to `running`, and a recovery popup appears.
+5. Click **Confirm** on the proposal. The ghost says the machine accepted the restart, `plex` returns to `running`, a recovery popup appears, and a few seconds later the ghost confirms aloud that `plex` stayed up.
 6. Click **Clear all** to reset the simulator.
 
 Other incidents to try:
@@ -80,8 +82,8 @@ Settings come from environment variables, then an optional JSON config file, the
 | `HAUNTED_TTS_MODEL` | `tts.model` | `openai/gpt-4o-mini-tts-2025-12-15` |
 | `HAUNTED_TTS_VOICE` | `tts.voice` | `onyx` |
 | `HAUNTED_TTS_INSTRUCTIONS` | `tts.instructions` | A slow, eerie whisper. An empty value sends no instructions. |
-| `HAUNTED_DATA_SOURCE` | `dataSource` | `simulator` (`docker` is not built yet) |
-| `HAUNTED_DOCKER_ENDPOINT` | `docker.endpoint` | `unix:///var/run/docker.sock`, or `npipe:////./pipe/docker_engine` on Windows |
+| `HAUNTED_DATA_SOURCE` | `dataSource` | `simulator`. Set `docker` for real containers. |
+| `HAUNTED_DOCKER_ENDPOINT` | `docker.endpoint` | `unix:///var/run/docker.sock`, or `npipe:////./pipe/docker_engine` on Windows. Also accepts `tcp://`, `http://`, `https://`, and `ssh://user@host`. |
 | `HAUNTED_POLL_INTERVAL_MS` | `monitor.pollIntervalMs` | `5000` (minimum 1000) |
 | `HAUNTED_CPU_THRESHOLD` | `thresholds.cpuPercent` | `90` |
 | `HAUNTED_CPU_DURATION_S` | `thresholds.cpuDurationSeconds` | `30` |
@@ -96,11 +98,39 @@ Settings come from environment variables, then an optional JSON config file, the
 
 Any OpenRouter model slug works for `HAUNTED_LLM_MODEL`. Voice names differ between TTS models, so changing `HAUNTED_TTS_MODEL` may also require a different `HAUNTED_TTS_VOICE`.
 
+## Run against real Docker
+
+```bash
+export HAUNTED_OPENROUTER_API_KEY=sk-or-v1-...
+export HAUNTED_DATA_SOURCE=docker
+npm run build && npm start
+```
+
+The ghost lists every container (stopped ones included), reads CPU and memory from the Docker stats API, reads recent logs with timestamps, and can restart or stop containers after you confirm. The incident simulator is hidden in this mode.
+
+Endpoints:
+
+| Endpoint | Example | Notes |
+|---|---|---|
+| Local socket | `unix:///var/run/docker.sock` (default) | The user running the server needs access to the socket, for example membership in the `docker` group. Rootless Docker uses `unix:///run/user/<uid>/docker.sock`. |
+| Windows | `npipe:////./pipe/docker_engine` (default on Windows) | |
+| TCP | `tcp://192.168.1.10:2375` | Plain HTTP. Only use it on a trusted network. |
+| HTTPS | `https://docker.lan:2376` | Server TLS only. Client certificates are not supported yet. |
+| SSH | `ssh://pi@nas.lan` | Authenticates through your SSH agent (`SSH_AUTH_SOCK`). |
+
+Notes:
+
+- **Host metrics come from the machine running the server**, not from the Docker endpoint. With a remote `tcp://` or `ssh://` endpoint, the host panel shows the server's own CPU, memory, and disks.
+- **Running the server inside a container:** mount the socket (`-v /var/run/docker.sock:/var/run/docker.sock`) and, for host metrics to describe the host, the host's `/proc` and filesystems. Without them the panel shows the container's own view.
+- **Docker CPU percent is per core**, like `docker stats`: a container using two full cores reports 200 %.
+- **Access to the Docker socket is root-equivalent.** The server has no login, so keep it on `127.0.0.1` (the default) or behind your own authentication when it can act on real containers.
+- If the endpoint is unreachable, the server still starts and the ghost raises a data-source alert naming the endpoint.
+
 ## How it works
 
 ```mermaid
 flowchart LR
-  DS[Data source<br/>simulator] --> Mon[Monitor<br/>polls every 5 s]
+  DS[Data source<br/>Docker or simulator] --> Mon[Monitor<br/>polls every 5 s]
   Mon --> Rules[Rule engine<br/>pure]
   Rules --> Alerts[AlertService]
   Alerts --> Agent
@@ -184,9 +214,10 @@ After the spec was implemented, conversational sessions handled the parts a spec
 | Area | Status |
 |---|---|
 | Simulator data source, alerts, chat, voice, proposals, web UI | Done |
-| Docker data source (`HAUNTED_DATA_SOURCE=docker`) | Designed, not built. Selecting it stops the server with a clear message. |
+| Docker data source (`HAUNTED_DATA_SOURCE=docker`) | Done: socket, TCP, HTTPS, and SSH endpoints. Unit-tested with a mocked Docker client; no live-daemon integration test yet. |
+| Post-action recovery check | Done |
 | Public hosting | Works on Render (see [Deploy on Render](#deploy-on-render-free)). There is no authentication. |
-| Optional property and integration tests in the spec | Not written |
+| Optional property and integration tests in the spec | Docker log round-trip property written; the others are not |
 
 ## Development
 
@@ -206,11 +237,11 @@ src/
   shared/        types and formatters used by both sides
   server/
     config/      settings, validation, browser-safe projection
-    datasource/  DataSource interface and the simulator
+    datasource/  DataSource interface, the Docker source, and the simulator
     monitor/     rule engine and polling scheduler
     alerts/      AlertService, message templates, proposal policy
     agent/       Agent, prompts, fact guard, log events
-    actions/     ProposalStore and ActionExecutor
+    actions/     ProposalStore, ActionExecutor, and ActionVerifier
     llm/ tts/    OpenRouter clients
     http/        routes, WebSocket hub, origin guard
     app.ts       wires the backend together (mock providers in tests)

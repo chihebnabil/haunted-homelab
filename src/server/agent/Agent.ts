@@ -12,6 +12,7 @@ import type {
 } from "../../shared/types.js";
 import { countWords, limitWords } from "../../shared/words.js";
 import { ProposalStore } from "../actions/ProposalStore.js";
+import type { VerifyOutcome } from "../actions/ActionVerifier.js";
 import type { ActionProposal, ActionResult } from "../actions/types.js";
 import { acceptAlertText, alertTemplate, subjectLabel } from "../alerts/templates.js";
 import { readSnapshot } from "../datasource/snapshot.js";
@@ -26,6 +27,7 @@ import { detectIntent, findContainer, resolveContainerMentions, type Intent } fr
 import { buildChatPrompt } from "./prompt.js";
 import {
   actionResultReply,
+  verificationReply,
   factTemplateReply,
   noLogsTemplate,
   unknownContainerReply,
@@ -217,6 +219,11 @@ export class Agent {
    */
   async reportActionResult(p: ActionProposal, result: ActionResult): Promise<GhostReply> {
     return this.#finish({ text: actionResultReply(p, result) }, false);
+  }
+
+  /** Builds and stores the follow-up reply once the container has been re-checked. */
+  async reportVerification(p: ActionProposal, outcome: VerifyOutcome): Promise<GhostReply> {
+    return this.#finish({ text: verificationReply(p, outcome) }, false);
   }
 
   #buildRequest(
