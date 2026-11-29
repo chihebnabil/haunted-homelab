@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadConfig } from "../../../src/server/config/loadConfig.js";
+import { DockerSource } from "../../../src/server/datasource/docker/DockerSource.js";
 import { createDataSource } from "../../../src/server/datasource/factory.js";
 import { SimulatorSource } from "../../../src/server/datasource/simulator/SimulatorSource.js";
 import { createLogger } from "../../../src/server/logging/logger.js";
@@ -68,9 +69,9 @@ describe("createDataSource", () => {
     expect(await source.listContainers()).toEqual(await direct.listContainers());
   });
 
-  it("throws the documented startup error for docker mode", () => {
-    expect(() => createDataSource(config("docker"), clock, logger)).toThrow(
-      "Docker data source is not built yet. Set HAUNTED_DATA_SOURCE=simulator.",
-    );
+  it("returns a DockerSource for docker mode without connecting yet", () => {
+    const source = createDataSource(config("docker"), clock, logger);
+    expect(source).toBeInstanceOf(DockerSource);
+    expect(source.kind).toBe("docker");
   });
 });

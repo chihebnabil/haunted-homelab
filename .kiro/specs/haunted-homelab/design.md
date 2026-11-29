@@ -295,7 +295,8 @@ Only `datasource/` may import `dockerode` or `systeminformation`. An ESLint `no-
 
 #### DockerSource
 
-- **Endpoint parsing** (`endpoint.ts`): `unix://` and `npipe://` map to dockerode `socketPath`; `tcp://` and `http://` map to `host` and `port`.
+- **Endpoint parsing** (`endpoint.ts`): `unix://` and `npipe://` map to dockerode `socketPath`; `tcp://` and `http://` map to `host` and `port`; `https://` adds TLS; `ssh://user@host[:port]` uses the SSH agent from `SSH_AUTH_SOCK`. Every connection field is set explicitly so a `DOCKER_HOST` in the environment cannot override the configured endpoint.
+- **Post-action check** (`actions/ActionVerifier.ts`): after a confirmed action succeeds, the confirm route starts a background re-check. A restart is confirmed after two consecutive `running` reads, a stop after one `exited` read, with a 20 s limit. The verdict is broadcast as a spoken `chat.message`.
 - **listContainers**: `docker.listContainers({ all: true })` so stopped containers are included (2.1). Names are taken from `Names[0]` without the leading `/`. For running containers, `container.stats({ stream: false })` runs in parallel with a concurrency limit of 8. Non-running containers report 0 CPU and 0 memory.
 - **CPU and memory** (`stats.ts`, pure):
 

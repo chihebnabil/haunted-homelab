@@ -101,7 +101,7 @@ describe("actionResultReply", () => {
 
     expect(reply).toContain("restart");
     expect(reply).toContain("plex");
-    expect(reply).toContain("succeeded");
+    expect(reply).toContain("accepted");
     expectSpokenLimit(reply);
   });
 

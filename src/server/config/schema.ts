@@ -149,7 +149,7 @@ function isHttpUrl(s: string): boolean {
   }
 }
 
-const DOCKER_ENDPOINT_SCHEMES = ["unix://", "npipe://", "tcp://", "http://", "https://"];
+const DOCKER_ENDPOINT_SCHEMES = ["unix://", "npipe://", "tcp://", "http://", "https://", "ssh://"];
 
 /** The origin (scheme://host[:port]) of an http or https URL, or undefined when it is not one. */
 function toOrigin(entry: string): string | undefined {

@@ -31,7 +31,13 @@ async function setup(llm: LlmProvider["complete"], env: Record<string, string> =
       return { audio: Buffer.from("ID3-fake-mp3"), mimeType: "audio/mpeg" };
     },
   };
-  current = await buildApp({ config, logger: quiet(), llmProvider: { complete: llm }, ttsProvider: tts });
+  current = await buildApp({
+    config,
+    logger: quiet(),
+    llmProvider: { complete: llm },
+    ttsProvider: tts,
+    verify: { options: { intervalMs: 10, timeoutMs: 1000 } },
+  });
   await current.app.ready();
   return { haunted: current, ttsCalls: () => ttsCalls };
 }
@@ -209,7 +215,13 @@ describe("Backend HTTP layer", () => {
     expect(confirm.statusCode).toBe(200);
     const body = confirm.json<ConfirmProposalResponse>();
     expect(body.proposal.status).toBe("confirmed");
-    expect(body.reply.text).toContain("succeeded");
+    expect(body.reply.text).toContain("accepted the restart ritual for plex");
+
+    // The backend re-checks plex and announces the recovery as a spoken chat message.
+    const verdict = await waitFor(() =>
+      received.find((e) => e.type === "chat.message" && e.reply.id !== body.reply.id && e.reply.text.includes("walks again")),
+    );
+    expect(verdict.type === "chat.message" && verdict.reply.text).toContain("plex");
 
     const again = await haunted.app.inject({ method: "POST", url: `/api/proposals/${alert.proposalId}/confirm`, headers });
     expect(again.statusCode).toBe(409);

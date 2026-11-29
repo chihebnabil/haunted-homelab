@@ -76,20 +76,18 @@ The plan builds the system bottom-up in TypeScript (Node.js 20, strict mode). It
     - `src/server/datasource/snapshot.ts`: `readSnapshot(ds, clock)` reading containers and host metrics in parallel and stamping `readAt`
     - _Requirements: 1.1, 1.4_
 
-  - [ ]* 3.2 Implement pure Docker helpers
-    - Deferred for MVP: build after the simulator demo works.
+  - [x]* 3.2 Implement pure Docker helpers
     - `src/server/datasource/docker/endpoint.ts`: map `unix://` and `npipe://` to `socketPath`, `tcp://` and `http://` to `host` and `port`
     - `src/server/datasource/docker/stats.ts`: `computeCpuPercent`, `computeMemoryBytes`
     - `src/server/datasource/docker/logs.ts`: `demuxDockerStream`, `parseTimestampedLines`, and a tail step keeping the last `maxLines` lines
     - _Requirements: 2.1, 2.2_
 
-  - [ ]* 3.3 Write property test for Docker log stream round trip
+  - [x]* 3.3 Write property test for Docker log stream round trip
     - File `test/server/datasource/docker/logs.property.test.ts`
     - **Property 4: Docker log stream round trip**
     - **Validates: Requirements 2.2**
 
-  - [ ]* 3.4 Implement `DockerSource`
-    - Deferred for MVP: build after the simulator demo works.
+  - [x]* 3.4 Implement `DockerSource`
     - `src/server/datasource/docker/DockerSource.ts`: `listContainers` with `all: true`, name without leading `/`, stats for running containers with concurrency limit 8, zero CPU and memory for non-running containers
     - `readLogs` with `timestamps: true` and `tail`, demultiplexing when `Config.Tty === false`
     - `readHostMetrics` via systeminformation (`currentLoad`, `mem().active`, `fsSize`)
@@ -97,7 +95,7 @@ The plan builds the system bottom-up in TypeScript (Node.js 20, strict mode). It
     - Error mapping: `ECONNREFUSED`, `ENOENT`, `EACCES`, `ETIMEDOUT`, `EPIPE` → `DataSourceUnavailableError(endpoint)`; HTTP 404 → `ContainerNotFoundError(name)`; other restart or stop failures → `DataSourceActionError` with Docker's message
     - _Requirements: 2.1, 2.2, 2.3, 2.4, 2.5, 2.6_
 
-  - [ ]* 3.5 Write unit tests for `DockerSource` with mocked dockerode
+  - [x]* 3.5 Write unit tests for `DockerSource` with mocked dockerode
     - File `test/server/datasource/docker/DockerSource.test.ts`: exited containers included and `/` stripped, host metrics mapping, restart and stop call the right methods and pass errors through, socket errors name the endpoint, 404 names the container, `computeCpuPercent` with zero deltas
     - _Requirements: 2.1, 2.3, 2.4, 2.5, 2.6_
 
@@ -117,8 +115,7 @@ The plan builds the system bottom-up in TypeScript (Node.js 20, strict mode). It
   - [x] 4.3 Implement `SimulatorSource` and the data source factory
     - `src/server/datasource/simulator/SimulatorSource.ts`: async `DataSource` wrapper around the pure state with an injected clock, plus `listIncidents`, `stage`, and `clearAll` methods for the incident endpoints
     - `src/server/datasource/factory.ts`: `createDataSource(config, clock, logger)` returning `SimulatorSource` when `dataSource === "simulator"`
-    - MVP: the factory must not import `DockerSource`. When `dataSource === "docker"`, it throws a clear startup error: `Docker data source is not built yet. Set HAUNTED_DATA_SOURCE=simulator.`
-    - Once 3.2 and 3.4 are done, switch the factory to construct `DockerSource` for `dataSource === "docker"`
+    - Constructs `DockerSource` for `dataSource === "docker"` (done after 3.2 and 3.4)
     - _Requirements: 1.1, 1.2, 3.3_
 
   - [ ]* 4.4 Write property test for simulator defaults
@@ -436,7 +433,7 @@ The plan builds the system bottom-up in TypeScript (Node.js 20, strict mode). It
 ## Notes
 
 - Tasks marked with `*` are optional and can be skipped for a faster MVP.
-- MVP mode: the Docker source (3.2, 3.4 and their tests) is deferred. 'Run all tasks' builds the simulator-only demo. Build 3.2 and 3.4, then update the factory in 4.3, to enable real Docker.
+- The Docker source (3.2-3.5) was deferred for the MVP and has since been built; the factory in 4.3 now constructs it.
 - Each task references specific requirement clauses for traceability.
 - Property tests use fast-check with at least 100 runs and carry a comment tag such as `// Feature: haunted-homelab, Property 14: Alert lifecycle has no duplicates`.
 - Run tests with `npm test` (`vitest --run`). Start the dev servers manually with `npm run dev`.
