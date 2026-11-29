@@ -7,8 +7,8 @@
     "model": "openai/gpt-4o-mini"
   },
   "tts": {
-    "model": "openai/gpt-4o-mini-tts-2025-12-15",
-    "voice": "onyx",
+    "model": "hexgrad/kokoro-82m",
+    "voice": "am_onyx",
     "instructions": "Speak slowly in a hollow, eerie whisper, like a ghost trapped in the machine."
   },
   "dataSource": "simulator",

@@ -71,8 +71,8 @@ export const SETTINGS = [
   { env: "HAUNTED_OPENROUTER_API_KEY", key: "openrouter.apiKey", kind: "string" },
   { env: "HAUNTED_OPENROUTER_BASE_URL", key: "openrouter.baseUrl", kind: "string", default: "https://openrouter.ai/api/v1" },
   { env: "HAUNTED_LLM_MODEL", key: "llm.model", kind: "string", default: "openai/gpt-4o-mini" },
-  { env: "HAUNTED_TTS_MODEL", key: "tts.model", kind: "string", default: "openai/gpt-4o-mini-tts-2025-12-15" },
-  { env: "HAUNTED_TTS_VOICE", key: "tts.voice", kind: "string", default: "onyx" },
+  { env: "HAUNTED_TTS_MODEL", key: "tts.model", kind: "string", default: "hexgrad/kokoro-82m" },
+  { env: "HAUNTED_TTS_VOICE", key: "tts.voice", kind: "string", default: "am_onyx" },
   { env: "HAUNTED_TTS_INSTRUCTIONS", key: "tts.instructions", kind: "string", default: DEFAULT_TTS_INSTRUCTIONS },
   { env: "HAUNTED_DATA_SOURCE", key: "dataSource", kind: "string", default: "simulator" },
   {
