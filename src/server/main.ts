@@ -11,6 +11,7 @@ import { loadConfig } from "./config/loadConfig.js";
 import { ConfigError, type Config } from "./config/schema.js";
 import { OpenRouterLlm } from "./llm/openrouter.js";
 import { createLogger } from "./logging/logger.js";
+import { checkTtsModel } from "./tts/checkTtsModel.js";
 import { OpenRouterTts } from "./tts/openrouterTts.js";
 
 function fail(message: string): never {
@@ -73,6 +74,8 @@ async function main(): Promise<void> {
     },
     "the ghost has entered the machine",
   );
+  // Runs in the background: a retired TTS model should be a clear log line, not a silent 502 per clip.
+  void checkTtsModel({ baseUrl, tts: config.tts, logger });
 
   let closing = false;
   const shutdown = (signal: string) => {
